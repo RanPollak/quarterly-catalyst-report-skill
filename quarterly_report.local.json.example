@@ -1,0 +1,16 @@
+{
+  "START_ISSUE": "PROJ-1234",
+  "TEAM_NAME": "Your Team",
+  "OUTPUT_DIR": "/home/youruser/team-reports",
+  "DRIVE_ROOT_FOLDER_ID": "your-google-drive-folder-id",
+  "DRIVE_SUBFOLDER": "Team Q Goals",
+  "DRIVE_FOLDER_URL": "https://drive.google.com/drive/folders/your-folder-id",
+  "SHARED_DRIVE_NAME": "Your Shared Drive Name",
+  "SHARED_DRIVE_BASE_PATH": "Your Team Folder",
+  "WEEKLY_NOTES_DOC": "Weekly Group Meeting/Notes - Weekly Group Sync.docx",
+  "PRESENTATIONS_PATH": "Presentations",
+  "DEMOS_PATH": "Team Demos",
+  "JIRA_KEY_DEV_PREVIEW": "PROJ-100",
+  "JIRA_KEY_GPU_SERVICE": "PROJ-200",
+  "JIRA_KEY_LAB": "PROJ-300"
+}

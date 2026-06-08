@@ -89,8 +89,8 @@ Executive Summary
 ──────────────────────────────────────
 🔗 Links & References
 ──────────────────────────────────────
-Jira Root: https://redhat.atlassian.net/browse/AIPCC-5516
-Team Q Goals: https://drive.google.com/drive/folders/1b1600kPeiJY9NhR4VPFuJQ9TIfuB6UDq
+Jira Root: [your-jira-url]/browse/[START_ISSUE]
+Team Q Goals: [DRIVE_FOLDER_URL from config]
 Weekly Reports: [link to weekly reports folder]
 [Other relevant links]
 ```

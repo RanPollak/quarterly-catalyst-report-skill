@@ -59,19 +59,16 @@ Test the connection:
 rclone lsd gdrive:
 ```
 
-#### 3. Shared config (reuses weekly-jira-report settings)
+#### 3. Configure the skill
 
-This skill reads `~/.claude/skills/weekly-jira-report/weekly_report.local.json`:
+Copy the example config and fill in your values:
 
-```json
-{
-  "START_ISSUE": "AIPCC-5516",
-  "TEAM_NAME": "Catalyst",
-  "OUTPUT_DIR": "/home/youruser/catalyst weekly"
-}
+```bash
+cp ~/.claude/skills/quarterly-catalyst-report/quarterly_report.local.json.example \
+   ~/.claude/skills/quarterly-catalyst-report/quarterly_report.local.json
 ```
 
-Create it if it doesn't exist, or install [weekly-jira-report-skill](https://github.com/RanPollak/weekly-jira-report-skill) which creates it during setup.
+Edit `quarterly_report.local.json` with your Jira root issue key, team name, output directory, Google Drive folder ID, and shared Drive paths. This file is gitignored and never committed.
 
 ## Usage
 
@@ -101,7 +98,7 @@ Claude will:
 | Styled HTML | `~/catalyst weekly/Catalyst_Q[N]_[YEAR]_Quarterly_Report.html` |
 | Google Doc | Team Q Goals folder → `Catalyst_Q[N]_[YEAR]_Quarterly_Report.docx` |
 
-**Google Doc folder:** https://drive.google.com/drive/folders/1b1600kPeiJY9NhR4VPFuJQ9TIfuB6UDq
+**Google Doc folder:** configured via `DRIVE_FOLDER_URL` in `quarterly_report.local.json`
 
 ## Report Structure
 
@@ -131,10 +128,10 @@ Converts the quarterly report markdown to styled HTML and uploads it to the Team
 uv run scripts/convert_and_upload.py
 ```
 
-The script:
-1. Reads `~/catalyst weekly/Catalyst_Q[N]_[YEAR]_Quarterly_Report.md`
-2. Converts to styled HTML (Red Hat brand colors, hyperlinks preserved)
-3. Uploads to `gdrive:Team Q Goals ` with `--drive-root-folder-id 1b1600kPeiJY9NhR4VPFuJQ9TIfuB6UDq`
+The script reads `DRIVE_ROOT_FOLDER_ID`, `DRIVE_SUBFOLDER`, and `OUTPUT_DIR` from `quarterly_report.local.json`. It:
+1. Finds the most recent `Catalyst_Q*_Quarterly_Report.md` in your output directory
+2. Converts to styled HTML (hyperlinks preserved)
+3. Uploads to your configured Google Drive folder via rclone
 
 To convert the uploaded HTML to a native Google Doc: right-click the file in Drive → **Open with > Google Docs**.
 
@@ -142,21 +139,21 @@ To overwrite an existing Google Doc directly:
 
 ```bash
 rclone copyto /tmp/quarterly_updated.docx \
-  "gdrive:Team Q Goals /Catalyst_Q2_2026_Quarterly_Report.docx" \
-  --drive-root-folder-id 1b1600kPeiJY9NhR4VPFuJQ9TIfuB6UDq \
+  "gdrive:YOUR_SUBFOLDER/Catalyst_Q[N]_[YEAR]_Quarterly_Report.docx" \
+  --drive-root-folder-id "YOUR_DRIVE_ROOT_FOLDER_ID" \
   --drive-import-formats docx
 ```
 
 ## Data Sources
 
-| Source | Path | Purpose |
+| Source | Path (configured via `quarterly_report.local.json`) | Purpose |
 |--------|------|---------|
-| Local weekly reports | `~/catalyst weekly/*.md` | Ground truth for completed items |
-| Jira | `AIPCC-5516` + children | Epic status, owners, priorities |
-| Weekly sync meeting notes | `AIPCC Shared Drive/.../Weekly Group Meeting/Notes - Weekly AI Catalyst Group Sync.docx` | Context missed in weekly reports |
-| Team presentations | `AIPCC Shared Drive/.../Presentation/AI Catalyst Platform [Month YEAR].pptx` | Upstream contributions, lab stack detail |
-| Team Demos folder | `AIPCC Shared Drive/.../Team Demos & Blog Post Drafts` | Demo video inventory |
-| Q deliverables doc | `Team Q Goals /AI Catalyst Q[N]-[YEAR] Deliverables.docx` | Strategic framing for the quarter |
+| Local weekly reports | `OUTPUT_DIR/*.md` | Ground truth for completed items |
+| Jira | `START_ISSUE` + `JIRA_KEY_*` children | Epic status, owners, priorities |
+| Weekly sync meeting notes | `SHARED_DRIVE_NAME/SHARED_DRIVE_BASE_PATH/WEEKLY_NOTES_DOC` | Context missed in weekly reports |
+| Team presentations | `SHARED_DRIVE_NAME/SHARED_DRIVE_BASE_PATH/PRESENTATIONS_PATH/` | Upstream contributions, lab stack detail |
+| Team Demos folder | `SHARED_DRIVE_NAME/SHARED_DRIVE_BASE_PATH/DEMOS_PATH/` | Demo video inventory |
+| Q deliverables doc | `DRIVE_SUBFOLDER/[Team] Q[N] Deliverables.docx` | Strategic framing for the quarter |
 
 ## Related
 

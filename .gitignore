@@ -24,12 +24,14 @@ Thumbs.db
 *.html
 Catalyst_Q*.md
 
-# Credentials / config
+# Local config with private folder IDs, Jira keys, Drive paths — never commit
+quarterly_report.local.json
+
+# Credentials
 *.env
 .env*
 *.token
 *.key
-quarterly_report.local.json
 
 # Temp files
 /tmp/

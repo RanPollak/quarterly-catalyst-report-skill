@@ -13,20 +13,28 @@ Generates a concise (~2-page) quarterly achievement report for the Catalyst Plat
 
 ## Step 1: Load Config
 
-Read config from `~/.claude/skills/weekly-jira-report/weekly_report.local.json` (shared with weekly report):
+Read `~/.claude/skills/quarterly-catalyst-report/quarterly_report.local.json` (gitignored — never committed):
 
 ```json
 {
-  "START_ISSUE": "AIPCC-5516",
-  "TEAM_NAME": "Catalyst",
-  "OUTPUT_DIR": "/home/rpollak/catalyst weekly",
-  "DRIVE_FOLDER_URL": "https://drive.google.com/drive/folders/11iPCk23YY02-3XmtfPrOWLwxGR-b1Ylk"
+  "START_ISSUE": "YOUR-JIRA-ROOT-KEY",
+  "TEAM_NAME": "Your Team",
+  "OUTPUT_DIR": "/home/youruser/team-reports",
+  "DRIVE_ROOT_FOLDER_ID": "your-google-drive-folder-id",
+  "DRIVE_SUBFOLDER": "Team Q Goals",
+  "DRIVE_FOLDER_URL": "https://drive.google.com/drive/folders/your-folder-id",
+  "SHARED_DRIVE_NAME": "Your Shared Drive Name",
+  "SHARED_DRIVE_BASE_PATH": "Your Team Folder",
+  "WEEKLY_NOTES_DOC": "Weekly Group Meeting/Notes - Weekly Group Sync.docx",
+  "JIRA_KEY_DEV_PREVIEW": "PROJ-100",
+  "JIRA_KEY_GPU_SERVICE": "PROJ-200",
+  "JIRA_KEY_LAB": "PROJ-300"
 }
 ```
 
-Quarterly-specific settings (hardcoded or ask user):
-- **Team Q Goals folder ID:** `1b1600kPeiJY9NhR4VPFuJQ9TIfuB6UDq`
-- **Team Q Goals folder URL:** https://drive.google.com/drive/folders/1b1600kPeiJY9NhR4VPFuJQ9TIfuB6UDq
+Copy `quarterly_report.local.json.example` to `quarterly_report.local.json` and fill in your values. If the file is missing, the conversion script will tell you.
+
+If any required field is missing, ask the user to fill it in.
 
 ## Step 2: Determine Quarter Scope
 
@@ -49,15 +57,15 @@ Read ALL weekly markdown reports for the quarter from the local `OUTPUT_DIR`. Ex
 
 ## Step 4: Fetch Jira Quarterly Data
 
-**Fetch all closed epics under AIPCC-5516 for the quarter period:**
+**Fetch all closed epics under the root issue for the quarter period:**
 ```bash
-# Fetch parent and all children with status
-jira issue list --parent AIPCC-5516 --plain --columns KEY,SUMMARY,STATUS,ASSIGNEE,TYPE,PRIORITY
+# Values come from quarterly_report.local.json
+jira issue list --parent "$START_ISSUE" --plain --columns KEY,SUMMARY,STATUS,ASSIGNEE,TYPE,PRIORITY
 
 # For each key initiative, fetch children:
-jira issue list --parent AIPCC-12832 --plain --columns KEY,SUMMARY,STATUS,ASSIGNEE  # Dev Preview pipeline
-jira issue list --parent AIPCC-9993 --plain --columns KEY,SUMMARY,STATUS,ASSIGNEE   # GPU as a Service
-jira issue list --parent AIPCC-14327 --plain --columns KEY,SUMMARY,STATUS,ASSIGNEE  # Catalyst Lab / POC Explorer
+jira issue list --parent "$JIRA_KEY_DEV_PREVIEW" --plain --columns KEY,SUMMARY,STATUS,ASSIGNEE
+jira issue list --parent "$JIRA_KEY_GPU_SERVICE"  --plain --columns KEY,SUMMARY,STATUS,ASSIGNEE
+jira issue list --parent "$JIRA_KEY_LAB"          --plain --columns KEY,SUMMARY,STATUS,ASSIGNEE
 ```
 
 Filter to items with status `Closed` or `Done`.
@@ -134,21 +142,22 @@ Links & References
 Before synthesizing, download and read these Drive sources for cross-validation:
 
 ```bash
+# Values from quarterly_report.local.json
 SHARED="--drive-shared-with-me"
-BASE="gdrive:AIPCC Shared Drive/AI Catalyst Platform"
+BASE="gdrive:$SHARED_DRIVE_NAME/$SHARED_DRIVE_BASE_PATH"
 
 # Weekly sync meeting notes (primary enrichment source)
-rclone copy "$BASE/Weekly Group Meeting/Notes - Weekly AI Catalyst Group Sync.docx" /tmp/catalyst_q_docs/ $SHARED
+rclone copy "$BASE/$WEEKLY_NOTES_DOC" /tmp/catalyst_q_docs/ $SHARED
 
 # Team Demos & Blog Post Drafts (video demos, blog drafts)
-rclone ls "$BASE/Team Demos & Blog Post Drafts" $SHARED
+rclone ls "$BASE/$DEMOS_PATH" $SHARED
 
-# Quarter presentation (if exists, e.g. May 2026)
-rclone copy "$BASE/Presentation /AI Catalyst Platform [Month YEAR].pptx" /tmp/catalyst_q_docs/ $SHARED
+# Quarter presentation (if exists)
+rclone copy "$BASE/$PRESENTATIONS_PATH/[Team Name] [Month YEAR].pptx" /tmp/catalyst_q_docs/ $SHARED
 
-# Existing Q2 deliverables doc from Team Q Goals
-rclone copy "gdrive:Team Q Goals /AI Catalyst Q[N]-[YEAR] Deliverables  .docx" /tmp/catalyst_q_docs/ \
-  --drive-root-folder-id 1b1600kPeiJY9NhR4VPFuJQ9TIfuB6UDq
+# Existing Q deliverables doc from the Q Goals folder
+rclone copy "gdrive:$DRIVE_SUBFOLDER/[Team] Q[N]-[YEAR] Deliverables.docx" /tmp/catalyst_q_docs/ \
+  --drive-root-folder-id "$DRIVE_ROOT_FOLDER_ID"
 ```
 
 Extract text from .docx files with Python zipfile + lxml. Filter meeting notes to Q dates only.
@@ -171,8 +180,9 @@ This produces:
 ### Step 7b: Check if Google Doc already exists
 
 ```bash
-rclone lsf "gdrive:Team Q Goals " \
-  --drive-root-folder-id 1b1600kPeiJY9NhR4VPFuJQ9TIfuB6UDq \
+# DRIVE_ROOT_FOLDER_ID and DRIVE_SUBFOLDER come from quarterly_report.local.json
+rclone lsf "gdrive:$DRIVE_SUBFOLDER" \
+  --drive-root-folder-id "$DRIVE_ROOT_FOLDER_ID" \
   --format "ip"
 ```
 
@@ -182,22 +192,22 @@ rclone lsf "gdrive:Team Q Goals " \
 ```bash
 # Build modified docx with Python (zipfile + lxml), then overwrite:
 rclone copyto /tmp/quarterly_updated.docx \
-  "gdrive:Team Q Goals /Catalyst_Q[N]_[YEAR]_Quarterly_Report.docx" \
-  --drive-root-folder-id 1b1600kPeiJY9NhR4VPFuJQ9TIfuB6UDq \
+  "gdrive:$DRIVE_SUBFOLDER/Catalyst_Q[N]_[YEAR]_Quarterly_Report.docx" \
+  --drive-root-folder-id "$DRIVE_ROOT_FOLDER_ID" \
   --drive-import-formats docx
 ```
 
 **If no Google Doc exists yet** (first run):
 ```bash
 # Upload HTML — user right-clicks → "Open with > Google Docs" to convert
-rclone copy ~/catalyst\ weekly/Catalyst_Q[N]_[YEAR]_Quarterly_Report.html \
-  "gdrive:Team Q Goals " \
-  --drive-root-folder-id 1b1600kPeiJY9NhR4VPFuJQ9TIfuB6UDq
+rclone copy "$OUTPUT_DIR/Catalyst_Q[N]_[YEAR]_Quarterly_Report.html" \
+  "gdrive:$DRIVE_SUBFOLDER" \
+  --drive-root-folder-id "$DRIVE_ROOT_FOLDER_ID"
 ```
 
 ### Step 7d: Verify upload
 ```bash
-rclone ls "gdrive:Team Q Goals " --drive-root-folder-id 1b1600kPeiJY9NhR4VPFuJQ9TIfuB6UDq
+rclone ls "gdrive:$DRIVE_SUBFOLDER" --drive-root-folder-id "$DRIVE_ROOT_FOLDER_ID"
 ```
 
 ## Step 8: Report to User
